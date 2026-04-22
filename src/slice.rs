@@ -161,10 +161,10 @@ where
         }
         let mut msg = [0; MSG_LEN];
         let (lhs, rem) = msg.split_at_mut(msg_lhs.len());
-        lhs.copy_from_slice(msg_lhs.as_bytes());
+        crate::utils::copy_from_slice(msg_lhs.as_bytes(), lhs);
         let rem = write_str_usize(left_usize, rem);
         let (mid, rem) = rem.split_at_mut(msg_mid.len());
-        mid.copy_from_slice(msg_mid.as_bytes());
+        crate::utils::copy_from_slice(msg_mid.as_bytes(), mid);
         let rem = write_str_usize(right_usize, rem);
         let rem_len = rem.len();
         match core::str::from_utf8(msg.split_at(MSG_LEN - rem_len).0) {

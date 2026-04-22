@@ -17,6 +17,8 @@
 pub extern crate type_const;
 pub use type_const::{value_of, Const};
 
+mod utils;
+
 pub mod concat;
 pub mod mem;
 pub mod result;
