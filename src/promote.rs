@@ -3,16 +3,12 @@ use core::mem::MaybeUninit;
 use crate::Const;
 use generic_upper_bound as gub;
 
-mod gen {
-    include!(concat!(env!("OUT_DIR"), "/for_each_align.rs"));
-    pub(crate) use for_each_align;
-}
-pub(crate) use gen::for_each_align;
-
+/// Promotes a constant of arbitrary type.
+///
 /// # Safety
 /// After promoting the bytes of `C::Type` in a sufficiently aligned [`MaybeUninit`] buffer,
-/// it must be valid to cast the result to `&'a C::Type`. In particular,
-/// `C::Type` must not contain interior mutability.
+/// it must be valid to cast the result to `&'a C::Type`. In particular, `C::Type` must
+/// not contain interior mutability.
 ///
 /// # Examples
 /// Correct usage:
@@ -37,31 +33,43 @@ pub(crate) use gen::for_each_align;
 /// let _promoted = unsafe { const_util::promote::promote::<Value>() };
 /// ```
 pub const unsafe fn promote<'a, C: Const>() -> &'a C::Type {
+    // SAFETY: By safety requirement and contract of `promote_uninit`.
+    unsafe { promote_uninit::<C>().assume_init_ref() }
+}
+
+/// Promotes a constant of arbitrary type safely, wrapped in `MaybeUninit`.
+///
+/// # Validity
+///
+/// The reference is acquired by storing the bytes of `C::Type` in a
+/// sufficiently aligned [`MaybeUninit`] buffer, promoting it, and then
+/// casting the resulting reference back to `&MaybeUninit<T>`.
+pub const fn promote_uninit<'a, C: Const>() -> &'a MaybeUninit<C::Type> {
     // SAFETY:
     // The value was written to the first `size_of::<T>()` (MaybeUninit) bytes of the object,
     // which is contained in a `SIZE >= size_of::<T>()` length MaybeUninit array at the start
-    // of the object, which can be casted back to `&'a T` by safety requirements. Sufficient
-    // alignment is also ensured.
+    // of the sufficiently aligned object.
+    // `MaybeUninit<T>` can store arbitrary data.
     unsafe { &*core::ptr::from_ref(gub::eval_with_upper_bound::<Promote<C>>()).cast() }
 }
 
 trait Anything {}
 impl<T> Anything for T {}
 
-struct Promote<C>(C);
-impl<C: Const> gub::AcceptUpperBound for Promote<C> {
-    type Output = &'static dyn Anything;
+struct Promote<'a, C>((&'a (), C));
+impl<'a, C: Const<Type: 'a>> gub::AcceptUpperBound for Promote<'a, C> {
+    type Output = &'a dyn Anything;
     const DESIRED_GENERIC: usize = size_of::<C::Type>();
-    type Eval<const UPPER: usize> = PromoteSized<C, UPPER>;
+    type Eval<const UPPER: usize> = PromoteSized<'a, C, UPPER>;
 }
 
 #[repr(C)]
-struct AlignedBuf<Aligner, const SIZE: usize>([MaybeUninit<u8>; SIZE], Aligner);
+struct AlignedBuf<const SIZE: usize, A>([MaybeUninit<u8>; SIZE], [A; 0]);
 
-struct PromoteSized<C, const SIZE: usize>(C);
-impl<C: Const, const SIZE: usize> Const for PromoteSized<C, SIZE> {
-    type Type = &'static dyn Anything;
-    const VALUE: Self::Type = if gub::get_upper_bound::<Promote<C>>() == SIZE {
+struct PromoteSized<'a, C, const SIZE: usize>((&'a (), C));
+impl<'a, C: Const<Type: 'a>, const SIZE: usize> Const for PromoteSized<'a, C, SIZE> {
+    type Type = &'a dyn Anything;
+    const VALUE: Self::Type = if gub::get_upper_bound::<Promote<'a, C>>() == SIZE {
         const fn const_to_buf<C: Const, const SIZE: usize>() -> [MaybeUninit<u8>; SIZE] {
             use core::mem::ManuallyDrop;
 
@@ -80,18 +88,8 @@ impl<C: Const, const SIZE: usize> Const for PromoteSized<C, SIZE> {
                 .buf
             }
         }
-        macro_rules! handle_aligns {
-            ($($align:literal)*) => {
-                $(if align_of::<C::Type>() == $align {
-                    #[repr(align($align))]
-                    struct Aligner;
-                    &AlignedBuf(const_to_buf::<C, SIZE>(), Aligner)
-                } else )* {
-                    panic!("Unknown alignment")
-                }
-            };
-        }
-        for_each_align!(handle_aligns)
+
+        &{ AlignedBuf::<SIZE, C::Type>(const_to_buf::<C, SIZE>(), []) }
     } else {
         &()
     };
@@ -124,7 +122,7 @@ fn promote_adt() {
             f: Some([f::<1>, f::<420>, f::<13>]),
             a: Inner([3, 2, 1]),
             r: &1,
-            p: std::ptr::without_provenance(42),
+            p: std::ptr::null(),
             b: true,
         };
     }

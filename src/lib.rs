@@ -6,7 +6,7 @@
 //!
 //! Currently implemented are
 //! - Functions in [`result`](crate::result) to unwrap [`Result`](core::result::Result)s with generics or drop glue
-//! - Functions in the [`concat`](crate::concat) module to concat const strings and byte slices.
+//! - Functions in the [`concat`](crate::concat) module to concat const strings and byte slices (even of generic length!).
 //! - Functions in [`promote`] to unsafely static promote arbitrary data
 //! - [`destruct_tuple`](crate::destruct_tuple) to destructure tuples with generic types or types with drop glue in them
 //! - [`nonnull_from`](crate::mem::nonnull_from) to create [`NonNull`](core::ptr::NonNull)s from mutable and regular references

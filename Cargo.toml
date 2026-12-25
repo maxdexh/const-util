@@ -1,6 +1,6 @@
 [package]
 name = "const-util"
-version = "2.3.0"
+version = "2.4.0"
 edition = "2021"
 rust-version = "1.83"
 license = "MIT"
@@ -13,6 +13,6 @@ keywords = ["no_std", "const"]
 authors = ["Max Dexheimer <maxdexh03@gmail.com>"]
 
 [dependencies]
-generic-upper-bound = "3.1.1"
+generic-upper-bound = "3.1.2"
 type-const = "1.1.2"
-rustversion = "1.0.21"
+rustversion = "1.0.23"

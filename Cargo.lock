@@ -4,7 +4,7 @@ version = 4
 
 [[package]]
 name = "const-util"
-version = "2.3.0"
+version = "2.4.0"
 dependencies = [
  "generic-upper-bound",
  "rustversion",
@@ -13,18 +13,18 @@ dependencies = [
 
 [[package]]
 name = "generic-upper-bound"
-version = "3.1.1"
+version = "3.1.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b3f24331785711088a235ea51db79cb5d2098dfbbf8d9cab3f75cebe2d2539f6"
+checksum = "b238891de7fa9a688e7ba13a2de75b15aefdb08b81b86466a2143e4f4a1753a8"
 dependencies = [
  "type-const",
 ]
 
 [[package]]
 name = "rustversion"
-version = "1.0.21"
+version = "1.0.23"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8a0d197bd2c9dc6e53b84da9556a69ba4cdfab8619eb41a8bd1cc2027a0f6b1d"
+checksum = "cf54715a573b99ac80df0bc206da022bcd442c974952c7b9720069370852e21f"
 
 [[package]]
 name = "type-const"
